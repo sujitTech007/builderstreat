@@ -53,7 +53,7 @@
                                                     <td>{{$index++}}</td>
                                                     <td>{{ $buyer->name }}</td>
                                                     <td>{{ $buyer->email }}</td>
-                                                    <td>{{ $buyer->phone}}</td>
+                                                    <td>{{ trim(($buyer->country_code ?? '').' '.($buyer->phone ?? '')) }}</td>
                                                     <td>
                                                         <div class="d-flex">
                                                             <div class="form-check form-switch d-flex">

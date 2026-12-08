@@ -25,7 +25,14 @@
             </div>
             <div class="mb-3 col-md-6">
                 <label for="phone" class="form-label">Phone</label>
-                <input type="text" class="form-control" id="phone" name="phone" value="{{ old('phone', $seller->phone) }}">
+                <div class="d-flex gap-2">
+                    <select class="form-select" id="country_code" name="country_code" required>
+                        <option value="+1" @selected(old('country_code', $seller->country_code) === '+1')>+1</option>
+                        <option value="+91" @selected(old('country_code', $seller->country_code) === '+91')>+91</option>
+                        <option value="+92" @selected(old('country_code', $seller->country_code) === '+92')>+92</option>
+                    </select>
+                    <input type="tel" class="form-control" id="phone" name="phone" inputmode="numeric" maxlength="13" value="{{ old('phone', $seller->phone) }}" required>
+                </div>
             </div>
             <div class="mb-3 col-md-6">
                 <label for="company_name" class="form-label">Company Name</label>

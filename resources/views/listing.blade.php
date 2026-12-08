@@ -67,7 +67,7 @@
                         @if(Auth::check())
                             <a href="{{ route('products.details', $product->id) }}" class="btn btn-amber btn-sm">Enquire</a>
                         @else
-                            <a href="{{ route('buyer.register') }}" class="btn btn-amber btn-sm">Login to Enquire</a>
+                            <a href="{{ route('login') }}" class="btn btn-amber btn-sm">Login to Enquire</a>
                         @endif
                     </div>
                 </div>
@@ -86,7 +86,7 @@
     <div class="cta-banner">
         <h2>Got a site that's about<br>to strip out?</h2>
         <div style="display:flex; gap:14px; flex-wrap:wrap;">
-            <a href="{{ route('seller.register') }}" class="btn">List Your Surplus</a>
+            <a href="{{ route('register', ['role' => 'seller']) }}" class="btn">List Your Surplus</a>
             <a href="{{ route('contact') }}" class="btn btn-ghost">Talk to Us</a>
         </div>
     </div>

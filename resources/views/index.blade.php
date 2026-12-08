@@ -14,7 +14,7 @@
                         <p class="lead">Keep valuable materials in circulation instead of sending them to landfill. Builderstreat helps businesses save money, generate revenue, and build more sustainably.</p>
                         <div class="hero-cta">
                             <a href="{{ route('listing') }}" class="btn">Browse Materials</a>
-                            <a href="{{ route('seller.register') }}" class="btn btn-ghost">Join Builderstreat</a>
+                            <a href="{{ route('register', ['role' => 'seller']) }}" class="btn btn-ghost">Join Builderstreat</a>
                         </div>
                     </div>
                 </div>
@@ -153,7 +153,7 @@
                                 @if(Auth::check())
                                 <a href="{{ route('products.details', $product->id) }}" class="btn btn-amber btn-sm">Enquire</a>
                                 @else
-                                <a href="{{ route('buyer.register') }}" class="btn btn-amber btn-sm">Login to Enquire</a>
+                                <a href="{{ route('login') }}" class="btn btn-amber btn-sm">Login to Enquire</a>
                                 @endif
                             </div>
                         </div>
@@ -348,7 +348,7 @@
             const user = @json(Auth::user());
             if (!user) {
                 Swal.fire('Login Required', 'Please login to choose a plan.', 'warning').then(() => {
-                    window.location.href = @json(route('seller.register'));
+                    window.location.href = @json(route('register', ['role' => 'seller']));
                 });
                 return;
             }
@@ -1165,7 +1165,7 @@
         <div class="cta-banner">
             <h2>Got a site that's about<br>to strip out?</h2>
             <div style="display:flex; gap:14px; flex-wrap:wrap;">
-                <a href="{{ route('seller.register') }}" class="btn">List Your Surplus</a>
+                <a href="{{ route('register', ['role' => 'seller']) }}" class="btn">List Your Surplus</a>
                 <a href="{{ route('contact') }}" class="btn btn-ghost">Talk to Us</a>
             </div>
         </div>

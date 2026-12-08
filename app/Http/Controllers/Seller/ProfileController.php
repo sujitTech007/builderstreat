@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Address;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
@@ -20,16 +21,25 @@ class ProfileController extends Controller
     public function update(Request $request)
     {
         $seller = Auth::user();
+        $phoneRules = ['required', 'string', 'regex:/^[0-9]{7,13}$/'];
+        if ($request->input('phone') !== $seller->phone
+            || $request->input('country_code') !== $seller->country_code) {
+            $phoneRules[] = Rule::unique('users', 'phone')->where(
+                fn ($query) => $query->where('country_code', $request->input('country_code'))
+            )->ignore($seller->id);
+        }
+
         $request->validate([
             'name' => 'required',
             'email' => 'required|email',
-            'phone' => 'nullable',
+            'country_code' => ['required', 'string', 'regex:/^\+[1-9][0-9]{0,2}$/'],
+            'phone' => $phoneRules,
             'company_name' => 'nullable',
             'profile_image' => 'nullable|image|max:2048',
             'password' => 'nullable|confirmed|min:6',
         ]);
 
-        $data = $request->only(['name', 'email', 'phone', 'company_name']);
+        $data = $request->only(['name', 'email', 'country_code', 'phone', 'company_name']);
         if ($request->hasFile('profile_image')) {
             $image = $request->file('profile_image');
             $imageName = time() . '_' . $image->getClientOriginalName();

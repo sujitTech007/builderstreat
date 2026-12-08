@@ -53,7 +53,7 @@
                                                     <td>{{ $product->product_name }}</td>
                                                     <td>{{ $product->seller ? $product->seller->name : 'N/A' }}</td>
                                                     <td>{{ $product->seller ? $product->seller->email : 'N/A' }}</td>
-                                                    <td>{{ $product->seller ? $product->seller->phone : 'N/A' }}</td>
+                                                    <td>{{ $product->seller ? trim(($product->seller->country_code ?? '').' '.($product->seller->phone ?? '')) : 'N/A' }}</td>
                                                     <td>{{ $product->category ? $product->category->name : 'N/A' }}</td>
                                                     <td>
                                                         

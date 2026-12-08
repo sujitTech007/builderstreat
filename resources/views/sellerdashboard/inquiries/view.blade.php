@@ -40,7 +40,7 @@
                 <h5>Contact Information</h5>
                 <p><strong>Name:</strong> {{ $inquiry->buyer->name }}</p>
                 <p><strong>Email:</strong> {{ $inquiry->buyer->email }}</p>
-                <p><strong>Phone:</strong> {{ $inquiry->buyer->phone }}</p>
+                <p><strong>Phone:</strong> {{ $inquiry->buyer->country_code }} {{ $inquiry->buyer->phone }}</p>
             </div>
 
             <div class="card p-4 mb-4">

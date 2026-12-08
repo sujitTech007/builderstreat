@@ -195,6 +195,6 @@ class SellerLoginController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect()->route('seller.register')->with('success', 'Logout successful!');
+        return redirect()->route('login')->with('success', 'Logout successful!');
     }
 }

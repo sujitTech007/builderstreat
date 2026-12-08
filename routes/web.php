@@ -15,14 +15,20 @@ use App\Http\Controllers\Admin\InquiryController;
 use App\Http\Controllers\PagesController;
 use App\Http\Controllers\StripeController;
 use App\Http\Controllers\Auth\SellerLoginController;
-use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\BuyerLoginController;
+use App\Http\Controllers\Auth\UnifiedAuthController;
 
 Route::get('/', [PagesController::class, 'index'])->name('home');
 Route::get('/about', [PagesController::class, 'about'])->name('about');
 Route::get('/ourcategories', [PagesController::class, 'ourcategories'])->name('ourcategories');
-Route::get('/buyer_register', [PagesController::class, 'buyerRegister'])->name('buyer.register');
-Route::get('/seller_register', [PagesController::class, 'sellerRegister'])->name('seller.register');
+Route::get('/login', [UnifiedAuthController::class, 'showLoginForm'])->name('login');
+Route::get('/register', [UnifiedAuthController::class, 'showRegistrationForm'])->name('register');
+Route::post('/register', [UnifiedAuthController::class, 'register'])->middleware('throttle:5,1')->name('register.store');
+Route::post('/register/verify', [UnifiedAuthController::class, 'verifyRegistration'])->middleware('throttle:10,1')->name('register.verify');
+Route::post('/login/otp/send', [UnifiedAuthController::class, 'sendOtp'])->middleware('throttle:10,1')->name('login.otp.send');
+Route::post('/login/otp/verify', [UnifiedAuthController::class, 'verifyLogin'])->middleware('throttle:10,1')->name('login.otp.verify');
+Route::get('/buyer_register', fn () => redirect()->route('register', ['role' => 'buyer']))->name('buyer.register');
+Route::get('/seller_register', fn () => redirect()->route('register', ['role' => 'seller']))->name('seller.register');
 Route::get('/blog', [PagesController::class, 'blog'])->name('blog');
 Route::get('/faq', [PagesController::class, 'faq'])->name('faq');
 Route::get('/mostpopularslide1', [PagesController::class, 'mostPopularSlide1'])->name('mostpopularslide1');
@@ -35,20 +41,27 @@ Route::get('/terms-condition', [PagesController::class, 'termsCondition'])->name
 Route::get('/contact', [PagesController::class, 'contact'])->name('contact');
 Route::post('/contact', [PagesController::class, 'contactSubmit'])->name('contact.submit');
 // Listing is moved below with subscription gate
-Route::get('/seller/login', [SellerLoginController::class, 'showLoginForm'])->name('seller.login');
-// Route::post('/seller/login', [SellerLoginController::class, 'login']);
-Route::get('/buyer/login', [BuyerLoginController::class, 'showLoginForm'])->name('buyer.login');
-// Route::post('/buyer/login', [BuyerLoginController::class, 'login']);
-Route::post('/buyer/register/store', [BuyerLoginController::class, 'register'])->name('buyer.register.store');
-Route::post('/seller/register/store', [SellerLoginController::class, 'register'])->name('seller.register.store');
-Route::post('/verify-otp', [BuyerLoginController::class, 'verifyOtp'])->name('buyer.verify.otp');
-Route::post('/check-phone', [SellerLoginController::class, 'checkPhone'])->name('seller.check.phone');
-Route::post('buyer/otp/send', [BuyerLoginController::class, 'otpSend'])->name('buyer.otp.send');
-Route::post('buyer/otp/login', [BuyerLoginController::class, 'login'])->name('buyer.otp.login');
-Route::post('buyer/dashboard', [BuyerLoginController::class, 'login'])->name('buyer.dashboard');
-Route::post('seller/otp/send', [SellerLoginController::class, 'otpSend'])->name('seller.otp.send');
-Route::post('seller/otp/login', [SellerLoginController::class, 'login'])->name('seller.otp.login');
-Route::post('seller/dashboard', [SellerLoginController::class, 'login'])->name('seller.dashboard');
+Route::get('/buyer/login', fn () => redirect()->route('login'))->name('buyer.login');
+Route::get('/seller/login', fn () => redirect()->route('login'))->name('seller.login');
+Route::post('/buyer/register/store', [UnifiedAuthController::class, 'register'])
+    ->defaults('registrationRole', 'buyer')->name('buyer.register.store');
+Route::post('/seller/register/store', [UnifiedAuthController::class, 'register'])
+    ->defaults('registrationRole', 'seller')->name('seller.register.store');
+Route::post('/verify-otp', [UnifiedAuthController::class, 'verifyRegistration'])->name('buyer.verify.otp');
+Route::post('buyer/otp/send', [UnifiedAuthController::class, 'sendOtp'])
+    ->defaults('loginRole', 'buyer')->name('buyer.otp.send');
+Route::post('buyer/otp/login', [UnifiedAuthController::class, 'verifyLogin'])
+    ->defaults('loginRole', 'buyer')->name('buyer.otp.login');
+Route::post('seller/otp/send', [UnifiedAuthController::class, 'sendOtp'])
+    ->defaults('loginRole', 'seller')->name('seller.otp.send');
+Route::post('seller/otp/login', [UnifiedAuthController::class, 'verifyLogin'])
+    ->defaults('loginRole', 'seller')->name('seller.otp.login');
+Route::post('/check-phone', [UnifiedAuthController::class, 'sendOtp'])
+    ->defaults('loginRole', 'seller')->name('seller.check.phone');
+Route::post('buyer/dashboard', [UnifiedAuthController::class, 'verifyLogin'])
+    ->defaults('loginRole', 'buyer')->name('buyer.login.verify.legacy');
+Route::post('seller/dashboard', [UnifiedAuthController::class, 'verifyLogin'])
+    ->defaults('loginRole', 'seller')->name('seller.login.verify.legacy');
 Route::get('/seller/profile', [SellerLoginController::class, 'profile'])->name('seller.profile');
 Route::post('/seller/logout', [SellerLoginController::class, 'logout'])->name('seller.logout');
 Route::post('/buyer/logout', [BuyerLoginController::class, 'logout'])->name('buyer.logout');

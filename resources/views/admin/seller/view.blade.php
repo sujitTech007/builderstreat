@@ -18,7 +18,7 @@
         </div>
         <div class="mb-3">
             <label for="phone" class="form-label">Phone</label>
-            <input type="text" class="form-control" id="phone" name="phone" value="{{ old('phone', $seller->phone) }}" readonly>
+            <input type="text" class="form-control" id="phone" name="phone" value="{{ old('phone', trim(($seller->country_code ?? '').' '.($seller->phone ?? ''))) }}" readonly>
         </div>
         <div class="mb-3">
             <label for="company_name" class="form-label">Company Name</label>

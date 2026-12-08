@@ -39,7 +39,7 @@
                         <td>{{ $loop->iteration }}</td>
                         <td>{{ $user->name ?? ''}}</td>
                         <td>{{ $user->email ?? ''}}</td>
-                        <td>{{ $user->phone ?? ''}}</td>
+                        <td>{{ trim(($user->country_code ?? '').' '.($user->phone ?? '')) }}</td>
                         <td>{{ $subscription->plan_name ?? ''}}</td>
                         <td>${{ $subscription->price ?? ''}}</td>
                         <td>${{ $subscription->commission  ?? '-'}}</td>

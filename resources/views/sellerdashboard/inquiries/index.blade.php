@@ -36,7 +36,7 @@
                     </td>
                     <td>{{ $inquiry->buyer->name ?? '-' }}</td>
                     <td>{{ $inquiry->buyer->email ?? '-' }}</td>
-                    <td>{{ $inquiry->buyer->phone ?? '-' }}</td>
+                    <td>{{ $inquiry->buyer ? trim(($inquiry->buyer->country_code ?? '').' '.($inquiry->buyer->phone ?? '')) : '-' }}</td>
                     <td>{{ $inquiry->qty }}</td>
                     <td>{{ $inquiry->message }}</td>
                     <td>

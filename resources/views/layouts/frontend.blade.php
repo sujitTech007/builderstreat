@@ -41,8 +41,8 @@
                         <a href="{{ route('seller.products.index') }}" class="btn btn-amber btn-sm">My Listings</a>
                     @endif
                 @else
-                    <a href="{{ route('buyer.register') }}" class="btn btn-ghost btn-sm">Log In</a>
-                    <a href="{{ route('seller.register') }}" class="btn btn-amber btn-sm">Sign Up</a>
+                    <a href="{{ route('login') }}" class="btn btn-ghost btn-sm">Log In</a>
+                    <a href="{{ route('register') }}" class="btn btn-amber btn-sm">Sign Up</a>
                 @endauth
             </div>
             <button class="mobile-toggle" type="button" aria-label="Menu"><span></span><span></span><span></span></button>

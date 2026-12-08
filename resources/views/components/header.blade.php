@@ -168,9 +168,9 @@
                                     Login/Register <img src="{{ asset('public/assets/frontend/images/arrow.png') }}" alt="arrow">
                                 </a>
                                 <ul class="dropdown-menu " aria-labelledby="navbarDropdown">
-                                    <li><a class="dropdown-item text-white" href="{{ route('buyer.register') }}">Buyer</a></li>
+                                    <li><a class="dropdown-item text-white" href="{{ route('register', ['role' => 'buyer']) }}">Buyer</a></li>
                                     <hr class="p-0 m-0">
-                                    <li><a class="dropdown-item text-white" href="{{ route('seller.register') }}">Seller</a></li>
+                                    <li><a class="dropdown-item text-white" href="{{ route('register', ['role' => 'seller']) }}">Seller</a></li>
                                 </ul>
                             </li>
                         @endif

@@ -22,7 +22,7 @@
 
                         <p><strong>Name:</strong> {{ $user->name }}</p>
                                     <p><strong>Email:</strong> {{ $user->email }}</p>
-                                    <p><strong>Phone:</strong> {{ $user->phone }}</p>
+                                    <p><strong>Phone:</strong> {{ $user->country_code }} {{ $user->phone }}</p>
                                     <p><strong>Message:</strong> {{ $enquiry->message }}</p>
                                     <p><strong>Quantity:</strong> {{ $enquiry->qty }}</p>
                                     <p><strong>RFQs Date:</strong> {{ $enquiry->created_at }}</p>

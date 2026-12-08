@@ -42,7 +42,7 @@
     <div class="cta-banner">
         <h2>Got a site that's about<br>to strip out?</h2>
         <div style="display:flex; gap:14px; flex-wrap:wrap;">
-            <a href="{{ route('seller.register') }}" class="btn">List Your Surplus</a>
+            <a href="{{ route('register', ['role' => 'seller']) }}" class="btn">List Your Surplus</a>
             <a href="{{ route('contact') }}" class="btn btn-ghost">Talk to Us</a>
         </div>
     </div>

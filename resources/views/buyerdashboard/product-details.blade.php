@@ -216,7 +216,7 @@
                     </button>
                     @else
                     <!-- Show Login button if user is not logged in -->
-                    <a href="{{ route('buyer.register') }}" class="btn btn-secondary mt-3 ms-2">
+                    <a href="{{ route('login') }}" class="btn btn-secondary mt-3 ms-2">
                         Login to Enquire
                     </a>
                     @endif

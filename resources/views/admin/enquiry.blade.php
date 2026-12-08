@@ -36,7 +36,7 @@
                                   <td>{{ $enquiry->buyer ? $enquiry->buyer->email : '-' }}
                                   </td>
                                   <td>
-                                    {{ $enquiry->buyer ? $enquiry->buyer->phone : '-' }}
+                                    {{ $enquiry->buyer ? trim(($enquiry->buyer->country_code ?? '').' '.($enquiry->buyer->phone ?? '')) : '-' }}
                                   </td>
                                   <td>{{ $enquiry->created_at->format('d/m/Y h:i A') }}</td>
                                   <td>

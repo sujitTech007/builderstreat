@@ -48,7 +48,7 @@
     <div class="cta-banner">
         <h2>Got a site that's about<br>to strip out?</h2>
         <div style="display:flex; gap:14px; flex-wrap:wrap;">
-            <a href="{{ route('seller.register') }}" class="btn">List Your Surplus</a>
+            <a href="{{ route('register', ['role' => 'seller']) }}" class="btn">List Your Surplus</a>
             <a href="{{ route('contact') }}" class="btn btn-ghost">Talk to Us</a>
         </div>
     </div>
@@ -154,7 +154,7 @@
         const user = @json(Auth::user());
         if (!user) {
             Swal.fire('Login Required', 'Please login to choose a plan.', 'warning').then(() => {
-                window.location.href = @json(route('seller.register'));
+                window.location.href = @json(route('register', ['role' => 'seller']));
             });
             return;
         }

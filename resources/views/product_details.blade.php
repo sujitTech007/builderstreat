@@ -41,7 +41,7 @@ $finalPrice = $product->offer - $discountAmount;
                     @if(Auth::check())
                     <button type="button" class="btn btn-amber" data-bs-toggle="modal" data-bs-target="#enquiryModal">Enquire Now</button>
                     @else
-                    <a href="{{ route('buyer.register') }}" class="btn btn-amber">Login to Enquire</a>
+                    <a href="{{ route('login') }}" class="btn btn-amber">Login to Enquire</a>
                     @endif
                     <a href="{{ route('listing') }}" class="btn btn-ghost">Back to Listings</a>
                 </div>
