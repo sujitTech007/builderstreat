@@ -13,6 +13,7 @@ Route::prefix('v1')->group(function () {
         Route::post('register', [AuthController::class, 'register']);
         Route::post('register/{role}', [AuthController::class, 'register'])->whereIn('role', ['buyer', 'seller']);
         Route::post('otp/send', [AuthController::class, 'sendOtp']);
+        Route::post('otp/resend', [AuthController::class, 'resendOtp']);
         Route::post('otp/verify', [AuthController::class, 'verifyOtp']);
         Route::post('{role}/otp/send', [AuthController::class, 'sendOtp'])->whereIn('role', ['buyer', 'seller']);
         Route::post('{role}/otp/verify', [AuthController::class, 'verifyOtp'])->whereIn('role', ['buyer', 'seller']);

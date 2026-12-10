@@ -65,12 +65,22 @@ class BuyerController extends ApiController
             'company_name' => ['required', 'string', 'max:255'],
             'password' => ['nullable', 'string', 'min:6', 'confirmed'],
             'profile_image' => ['nullable', 'image', 'max:2048'],
+            'profile_image_base64' => ['nullable', 'string', 'max:2800000'],
         ]);
         unset($validated['profile_image']);
         unset($validated['password_confirmation']);
+        unset($validated['profile_image_base64']);
 
         if ($request->hasFile('profile_image')) {
             $validated['profile_image'] = $this->storePublicUpload($request->file('profile_image'), 'assets/images/buyers');
+        } elseif (! empty($request->input('profile_image_base64'))) {
+            $validated['profile_image'] = $this->storeBase64Upload(
+                $request->input('profile_image_base64'),
+                'assets/images/buyers',
+                ['image/jpeg', 'image/png'],
+                2048,
+                'profile_image_base64'
+            );
         }
 
         $buyer->update($validated);

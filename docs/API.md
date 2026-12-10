@@ -29,12 +29,11 @@ return a non-empty error message without exposing internal exception details.
    numbers to local digits in `phone` while keeping the prefix in
    `country_code`. Back up the existing database
    before applying migrations in a deployed environment.
-4. Start the Laravel app, then import
-   `postman/Builderstreat Mobile API.postman_collection.json` in Postman.
-   The collection's `base_url` defaults to
-   `http://localhost/builderstreat/api/v1` for the XAMPP setup; change it if
-   the app runs elsewhere. For `php artisan serve`, use
-   `http://127.0.0.1:8000/api/v1`.
+4. Import `postman/Builderstreat Mobile API.postman_collection.json` in
+   Postman. Its request URLs use
+   `https://techiedom.in/builderstreat/api/v1` directly. To point the
+   collection to another environment, replace that base URL in the request
+   URLs and update the `base_url` collection variable.
 
 The repository includes migrations for `order_payments` and the API support
 tables, along with the user phone normalization migration. It does not contain
@@ -45,12 +44,16 @@ must already exist in the configured application database.
 
 - **Register:** `POST /auth/register` with a required `role` of `buyer` or
   `seller`. Buyer registration requires a password and sends an OTP. Seller
-  registration requires `company_name` and a `document` upload; an
-  administrator must approve the account before seller login.
+  registration requires `company_name` and `document_base64` in the JSON body;
+  an administrator must approve the account before seller login.
 - **Request login OTP:** `POST /auth/otp/send` with `country_code` and local
   `phone`. Buyer accounts also require `password`; Seller accounts are
   identified by phone and must already be approved. The API returns the
   detected role.
+- **Resend login OTP:** `POST /auth/otp/resend` with the same phone, optional
+  `role` for ambiguous legacy numbers, and Buyer `password` when applicable.
+  Resends are limited to three requests per phone number every five minutes;
+  a rate-limited response returns HTTP 429 and a retry delay in `errors.otp`.
 - **Verify login OTP:** `POST /auth/otp/verify` with `country_code`, `phone`,
   and `otp`. The API detects the account role and returns a bearer token. If
   legacy records make the phone ambiguous, retry either OTP request with
@@ -62,6 +65,9 @@ must already exist in the configured application database.
   the collection variable `token`. Protected requests send it
   as `Authorization: Bearer {{token}}`. `POST /auth/logout` revokes the current
   token; `GET /auth/me` returns the authenticated profile.
+- Registration and OTP requests do not require a bearer token. In Postman,
+  authorize by verifying OTP first; the Buyer and Seller folders then use the
+  saved token automatically.
 - In local/development environments, the existing OTP workflow's test code is
   `1234`. Production uses Twilio Verify and must have the service credentials
   configured.
@@ -77,11 +83,46 @@ Tokens are random bearer secrets stored only as SHA-256 hashes in
 `mobile_api_tokens`. They expire after 30 days and can be individually revoked
 by logging out.
 
+## JSON request bodies and file uploads
+
+Requests that carry data use `Content-Type: application/json` and raw JSON
+bodies in Postman. GET requests do not send a request body. For file fields,
+send the file bytes as a base64 string (plain base64 or a `data:<mime>;base64,`
+data URI):
+
+- Seller registration: `document_base64` is required; allowed files are PDF,
+  JPG, or PNG, up to 5 MB after decoding.
+- Buyer/seller profile updates: optional `profile_image_base64`; JPG or PNG,
+  up to 2 MB after decoding.
+- Seller product create/update: optional `image_base64`; JPG, PNG, GIF, WEBP,
+  MP4, MOV, AVI, or WEBM, up to 20 MB after decoding.
+
+Example:
+
+```json
+{
+  "role": "seller",
+  "name": "Jordan Lee",
+  "email": "seller@example.com",
+  "country_code": "+1",
+  "phone": "5551234567",
+  "company_name": "Example Building Supply",
+  "document_base64": "JVBERi0xLjQK..."
+}
+```
+
+Convert the full file to base64 before sending; the abbreviated value above is
+illustrative only. The Postman collection uses a runnable Buyer registration
+sample. To register a Seller, replace the role, add `company_name`, and provide
+the complete encoded document.
+
 ## API modules
 
-The Postman collection includes every registered API route, organized into
-Authentication, Catalog, Buyer, and Seller folders. Administrative
-management endpoints are intentionally not exposed through this API.
+The Postman collection covers the shared API routes, organized into
+Authentication, Catalog, Buyer, and Seller folders. Legacy role-specific
+authentication aliases remain available for existing clients but are not
+duplicated in the collection. Administrative management endpoints are
+intentionally not exposed through this API.
 
 - **Catalog:** home data, categories, active product search/details, active
   subscription plans, and public contact-message submission.
@@ -100,20 +141,24 @@ order, and payment actions are scoped to the current account where applicable.
 ## Postman testing workflow
 
 1. Use `POST Register` and set `role` to `buyer` or `seller`. For Seller,
-   select a local file in `document` and have a website administrator approve
-   the account before login.
+   provide `company_name` and the complete base64-encoded document in
+   `document_base64`, then have a website administrator approve the account
+   before login.
 2. Use `POST Send OTP` with the account's country code and local phone. Include
    `password` for Buyer accounts. Use `role` only if the API reports an
    ambiguous legacy phone number.
-3. Use `POST Verify OTP`; its test script saves the returned bearer token in
+3. If the code expires or is not received, use `POST Resend OTP` with the same
+    phone and applicable credentials. The API permits three resends per phone
+    every five minutes.
+4. Use `POST Verify OTP`; its test script saves the returned bearer token in
    the collection variable.
-4. Use Catalog requests without authentication. Use buyer or seller requests
+5. Use Catalog requests without authentication. Use buyer or seller requests
    with the corresponding account token; replace the sample resource IDs using
    the collection variables.
-5. For a seller product flow, purchase/activate a plan first. Use a valid
+6. For a seller product flow, purchase/activate a plan first. Use a valid
    Stripe payment token for paid plans; a free active plan requires no Stripe
    charge. The payment endpoints use server-side plan/order amounts rather
    than client-provided amounts.
-6. The collection includes JSON success and validation-error examples for
+7. The collection includes JSON success and validation-error examples for
    each request. Most API reads are paginated and follow Laravel's paginator
    structure inside `data`.

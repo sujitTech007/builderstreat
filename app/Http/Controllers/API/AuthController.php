@@ -6,11 +6,13 @@ use App\Models\Admin;
 use App\Models\ApiToken;
 use App\Models\Notification;
 use App\Models\User;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
@@ -34,7 +36,8 @@ class AuthController extends ApiController
                 ? ['nullable', 'string', 'min:10', 'confirmed']
                 : ['required', 'string', 'min:10', 'confirmed'],
             'company_name' => [$seller ? 'required' : 'nullable', 'string', 'max:255'],
-            'document' => [$seller ? 'required' : 'nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'document_base64' => [$seller ? 'required_without:document' : 'nullable', 'string', 'max:7000000'],
         ]);
         $seller = $validated['role'] === 'seller';
         $role = $validated['role'];
@@ -46,9 +49,18 @@ class AuthController extends ApiController
             ]);
         }
 
-        $documentPath = $request->hasFile('document')
-            ? $this->storePublicUpload($request->file('document'), 'assets/images')
-            : null;
+        $documentPath = null;
+        if ($request->hasFile('document')) {
+            $documentPath = $this->storePublicUpload($request->file('document'), 'assets/images');
+        } elseif (! empty($validated['document_base64'])) {
+            $documentPath = $this->storeBase64Upload(
+                $validated['document_base64'],
+                'assets/images',
+                ['application/pdf', 'image/jpeg', 'image/png'],
+                5120,
+                'document_base64'
+            );
+        }
 
         $user = User::create([
             'name' => $validated['name'],
@@ -111,6 +123,16 @@ class AuthController extends ApiController
 
     public function sendOtp(Request $request, ?string $role = null): JsonResponse
     {
+        return $this->requestOtp($request, $role, false);
+    }
+
+    public function resendOtp(Request $request): JsonResponse
+    {
+        return $this->requestOtp($request, null, true);
+    }
+
+    private function requestOtp(Request $request, ?string $role, bool $isResend): JsonResponse
+    {
         $validated = $request->validate([
             'country_code' => ['required', 'string', 'regex:/^\+[1-9][0-9]{0,2}$/'],
             'phone' => ['required', 'string', 'regex:/^[0-9]{7,13}$/'],
@@ -146,15 +168,32 @@ class AuthController extends ApiController
             return $this->error('Your seller account has not been approved.', 403);
         }
 
+        if ($isResend) {
+            $key = 'otp-resend:'.hash('sha256', $user->country_code.'|'.$user->phone);
+            if (RateLimiter::tooManyAttempts($key, 3)) {
+                $seconds = RateLimiter::availableIn($key);
+                return $this->error(
+                    'Please wait before requesting another verification code.',
+                    429,
+                    ['otp' => ["Try again in {$seconds} seconds."]]
+                );
+            }
+            RateLimiter::hit($key, 300);
+        }
+
         $sendError = $this->dispatchOtp($user->country_code.$user->phone);
         if ($sendError !== null) {
-            return $this->error('Unable to send a verification code. Please try again later.', 503);
+            return $this->error(
+                'Unable to send a verification code. Please try again later.',
+                503,
+                ['verification' => [$sendError]]
+            );
         }
 
         return $this->success([
             'role' => $user->isBuyer() ? 'buyer' : 'seller',
             'verification_required' => true,
-        ], $this->otpSentMessage());
+        ], $this->otpSentMessage($isResend));
     }
 
     public function verifyOtp(Request $request, ?string $role = null): JsonResponse
@@ -190,7 +229,11 @@ class AuthController extends ApiController
         if (! $this->isDevelopmentOtp($validated['otp'])) {
             $failure = $this->verifyRemoteOtp($user->country_code.$user->phone, $validated['otp']);
             if ($failure !== null) {
-                return $this->error($failure, 422, ['otp' => [$failure]]);
+                if ($failure === 'The verification code is invalid or expired.') {
+                    return $this->error($failure, 422, ['otp' => [$failure]]);
+                }
+
+                return $this->error($failure, 503, ['verification' => [$failure]]);
             }
         }
 
@@ -230,10 +273,14 @@ class AuthController extends ApiController
             && hash_equals(self::DEVELOPMENT_OTP, $otp);
     }
 
-    private function otpSentMessage(): string
+    private function otpSentMessage(bool $resend = false): string
     {
-        return app()->environment(['local', 'development'])
-            ? 'Development OTP: '.self::DEVELOPMENT_OTP
+        if (app()->environment(['local', 'development'])) {
+            return 'Development OTP: '.self::DEVELOPMENT_OTP;
+        }
+
+        return $resend
+            ? 'A new verification code has been sent.'
             : 'A verification code has been sent.';
     }
 
@@ -250,10 +297,18 @@ class AuthController extends ApiController
             return 'SMS verification is not configured.';
         }
 
-        $response = Http::asForm()->withBasicAuth($sid, $token)->post(
-            "https://verify.twilio.com/v2/Services/{$service}/Verifications",
-            ['To' => $phone, 'Channel' => 'sms']
-        );
+        try {
+            $response = Http::asForm()->withBasicAuth($sid, $token)
+                ->connectTimeout(5)
+                ->timeout(10)
+                ->post(
+                    "https://verify.twilio.com/v2/Services/{$service}/Verifications",
+                    ['To' => $phone, 'Channel' => 'sms']
+                );
+        } catch (ConnectionException $exception) {
+            report($exception);
+            return 'The SMS provider could not be reached. Please try again later.';
+        }
 
         return $response->successful() ? null : 'The SMS provider rejected the verification request.';
     }
@@ -267,16 +322,26 @@ class AuthController extends ApiController
             return 'SMS verification is not configured.';
         }
 
-        $response = Http::asForm()->withBasicAuth($sid, $token)->post(
-            "https://verify.twilio.com/v2/Services/{$service}/VerificationCheck",
-            ['To' => $phone, 'Code' => $otp]
-        );
-
-        if ($response->successful() && $response->json('status') === 'approved') {
-            return null;
+        try {
+            $response = Http::asForm()->withBasicAuth($sid, $token)
+                ->connectTimeout(5)
+                ->timeout(10)
+                ->post(
+                    "https://verify.twilio.com/v2/Services/{$service}/VerificationCheck",
+                    ['To' => $phone, 'Code' => $otp]
+                );
+        } catch (ConnectionException $exception) {
+            report($exception);
+            return 'The SMS provider could not be reached. Please try again later.';
         }
 
-        return 'The verification code is invalid or expired.';
+        if (! $response->successful()) {
+            return 'The SMS provider could not verify the code. Please try again later.';
+        }
+
+        return $response->json('status') === 'approved'
+            ? null
+            : 'The verification code is invalid or expired.';
     }
 
     private function userFields(User $user): array

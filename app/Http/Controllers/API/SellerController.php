@@ -65,10 +65,20 @@ class SellerController extends ApiController
             'company_name' => ['nullable', 'string', 'max:255'],
             'password' => ['nullable', 'string', 'min:10', 'confirmed'],
             'profile_image' => ['nullable', 'image', 'max:2048'],
+            'profile_image_base64' => ['nullable', 'string', 'max:2800000'],
         ]);
         if ($request->hasFile('profile_image')) {
             $validated['profile_image'] = $this->storePublicUpload($request->file('profile_image'), 'assets/images/sellers');
+        } elseif (! empty($validated['profile_image_base64'])) {
+            $validated['profile_image'] = $this->storeBase64Upload(
+                $validated['profile_image_base64'],
+                'assets/images/sellers',
+                ['image/jpeg', 'image/png'],
+                2048,
+                'profile_image_base64'
+            );
         }
+        unset($validated['profile_image_base64']);
         $seller->update($validated);
 
         return $this->success($this->profileFields($seller->fresh()), 'Profile updated successfully.');
@@ -123,7 +133,16 @@ class SellerController extends ApiController
         $validated = $this->validateProduct($request);
         if ($request->hasFile('image')) {
             $validated['image'] = $this->storePublicUpload($request->file('image'), 'assets/images/products');
+        } elseif (! empty($validated['image_base64'])) {
+            $validated['image'] = $this->storeBase64Upload(
+                $validated['image_base64'],
+                'assets/images/products',
+                ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/webm'],
+                20480,
+                'image_base64'
+            );
         }
+        unset($validated['image_base64']);
         $validated['seller_id'] = $request->user()->id;
         $product = Product::create($validated);
 
@@ -142,7 +161,16 @@ class SellerController extends ApiController
         $validated = $this->validateProduct($request, true);
         if ($request->hasFile('image')) {
             $validated['image'] = $this->storePublicUpload($request->file('image'), 'assets/images/products');
+        } elseif (! empty($validated['image_base64'])) {
+            $validated['image'] = $this->storeBase64Upload(
+                $validated['image_base64'],
+                'assets/images/products',
+                ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'video/mp4', 'video/quicktime', 'video/x-msvideo', 'video/webm'],
+                20480,
+                'image_base64'
+            );
         }
+        unset($validated['image_base64']);
         $product->update($validated);
 
         return $this->success($product->fresh()->load('category'), 'Product updated successfully.');
@@ -294,6 +322,7 @@ class SellerController extends ApiController
             'providing_transport' => ['nullable', 'boolean'],
             'transport_cost' => ['nullable', 'numeric', 'min:0'],
             'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,gif,webp,mp4,mov,avi,webm', 'max:20480'],
+            'image_base64' => ['nullable', 'string', 'max:28000000'],
             'category_id' => [$required, 'integer', 'exists:categories,id'],
             'status' => ['sometimes', 'boolean'],
             'description' => ['nullable', 'string', 'max:5000'],
